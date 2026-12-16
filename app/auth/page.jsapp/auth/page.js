@@ -2,108 +2,154 @@
 "use client";
 
 import { useState } from "react";
-import { supabase } from "../../lib/supabase";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
 
 export default function AuthPage() {
-  const [mode, setMode] = useState("signup");
-  const [name, setName] = useState("");
+  const router = useRouter();
+
+  const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
 
   async function handleSubmit(e) {
     e.preventDefault();
     setLoading(true);
     setMessage("");
 
-    if (mode === "signup") {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { full_name: name, role: "customer" }
-        }
-      });
+    try {
+      if (mode === "signup") {
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+        });
 
-      if (error) {
-        setMessage(error.message);
-      } else {
-        setMessage("Account created! Check your email to confirm your account.");
-      }
-    } else {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
+        if (error) throw error;
 
-      if (error) {
-        setMessage(error.message);
+        setMessage(
+          "Account created! Check your email to confirm your account."
+        );
       } else {
-        window.location.href = "/";
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+        if (error) throw error;
+
+        setMessage("Login successful!");
+        router.push("/");
+        router.refresh();
       }
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   }
 
   return (
-    <main className="auth-page">
-      <div className="auth-card">
-        <h1>CRAFTLINK.</h1>
-        <h2>{mode === "signup" ? "Create Your Account" : "Welcome Back"}</h2>
-        <p>Discover luxury furniture and trusted craftsmanship.</p>
+    <main className="min-h-screen flex items-center justify-center bg-[#160d27] px-4 py-10">
+      <div className="w-full max-w-md rounded-2xl border border-yellow-600/40 bg-[#241536] p-8 shadow-2xl">
+        <h1 className="mb-2 text-center text-3xl font-bold text-yellow-400">
+          CraftLink Furnishings
+        </h1>
 
-        <form onSubmit={handleSubmit}>
-          {mode === "signup" && (
+        <p className="mb-8 text-center text-gray-300">
+          {mode === "login"
+            ? "Welcome back! Sign in to your account."
+            : "Create your CraftLink account."}
+        </p>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label className="mb-2 block text-sm text-white">
+              Email Address
+            </label>
             <input
-              type="text"
-              placeholder="Full name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              type="email"
               required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter your email"
+              className="w-full rounded-lg border border-gray-600 bg-[#160d27] p-3 text-white outline-none focus:border-yellow-400"
             />
-          )}
+          </div>
 
-          <input
-            type="email"
-            placeholder="Email address"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
+          <div>
+            <label className="mb-2 block text-sm text-white">
+              Password
+            </label>
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              className="w-full rounded-lg border border-gray-600 bg-[#160d27] p-3 text-white outline-none focus:border-yellow-400"
+            />
+          </div>
 
-          <input
-            type="password"
-            placeholder="Password (minimum 6 characters)"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            minLength={6}
-            required
-          />
-
-          <button type="submit" disabled={loading}>
-            {loading ? "Please wait..." : mode === "signup" ? "Create Account" : "Login"}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-yellow-500 p-3 font-bold text-[#160d27] transition hover:bg-yellow-400 disabled:opacity-50"
+          >
+            {loading
+              ? "Please wait..."
+              : mode === "login"
+              ? "Login"
+              : "Create Account"}
           </button>
         </form>
 
-        {message && <p>{message}</p>}
+        {message && (
+          <p className="mt-5 text-center text-sm text-yellow-300">
+            {message}
+          </p>
+        )}
 
-        <p>
-          {mode === "signup" ? "Already have an account?" : "New to CraftLink?"}
-          {" "}
+        <p className="mt-6 text-center text-sm text-gray-300">
+          {mode === "login"
+            ? "Don't have an account?"
+            : "Already have an account?"}{" "}
           <button
             type="button"
             onClick={() => {
-              setMode(mode === "signup" ? "login" : "signup");
+              setMode(mode === "login" ? "signup" : "login");
               setMessage("");
             }}
+            className="font-bold text-yellow-400 hover:underline"
           >
-            {mode === "signup" ? "Login" : "Sign Up"}
+            {mode === "login" ? "Sign Up" : "Login"}
           </button>
         </p>
+
+        <button
+          type="button"
+          onClick={async () => {
+            if (!email) {
+              setMessage("Enter your email address first.");
+              return;
+            }
+
+            const { error } =
+              await supabase.auth.resetPasswordForEmail(email, {
+                redirectTo: `${window.location.origin}/auth/reset-password`,
+              });
+
+            setMessage(
+              error ? error.message : "Password reset email sent. Check your inbox."
+            );
+          }}
+          className="mt-4 block w-full text-center text-sm text-yellow-400 hover:underline"
+        >
+          Forgot Password?
+        </button>
       </div>
     </main>
   );
-    }
-                
+}
