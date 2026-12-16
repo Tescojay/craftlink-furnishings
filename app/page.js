@@ -36,6 +36,7 @@ const products = [
 
 export default function HomePage() {
   const [cart, setCart] = useState([]);
+const [cartOpen, setCartOpen] = useState(false);
 
   function addToCart(product) {
     setCart([...cart, product]);
@@ -55,9 +56,12 @@ export default function HomePage() {
             <a href="/auth" className="rounded-lg border border-yellow-500 px-4 py-2 text-sm">
               My Account
             </a>
-            <button className="rounded-lg bg-yellow-500 px-4 py-2 font-bold text-purple-950">
-              Cart ({cart.length})
-            </button>
+            <button
+  onClick={() => setCartOpen(!cartOpen)}
+  className="rounded-lg bg-yellow-500 px-4 py-2 font-bold text-purple-950"
+>
+  Cart ({cart.length})
+</button>
           </div>
         </div>
       </header>
@@ -121,9 +125,66 @@ export default function HomePage() {
         <a href="/auth" className="mt-6 inline-block rounded-lg border border-yellow-500 px-7 py-3 font-bold">
           Get Started
         </a>
-      </section>
+      </section>{cartOpen && (
+  <div className="fixed inset-0 z-50 flex justify-end bg-black/70">
+    <div className="h-full w-full max-w-md overflow-y-auto bg-[#241638] p-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold text-yellow-400">
+          Your Shopping Cart
+        </h2>
+        <button
+          onClick={() => setCartOpen(false)}
+          className="text-2xl"
+        >
+          ×
+        </button>
+      </div>
 
-      <footer className="border-t border-white/10 px-5 py-7 text-center text-sm text-gray-400">
+      {cart.length === 0 ? (
+        <p className="mt-10 text-gray-300">
+          Your cart is empty.
+        </p>
+      ) : (
+        <>
+          {cart.map((item, index) => (
+            <div key={index} className="mt-6 flex justify-between gap-3 border-b border-white/20 pb-4">
+              <div>
+                <h3 className="font-bold">{item.name}</h3>
+                <p className="text-yellow-400">
+                  {formatPrice(item.price)}
+                </p>
+              </div>
+              <button
+                onClick={() =>
+                  setCart(cart.filter((_, i) => i !== index))
+                }
+                className="text-red-400"
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+
+          <div className="mt-8 flex justify-between text-xl font-bold">
+            <span>Total</span>
+            <span className="text-yellow-400">
+              {formatPrice(
+                cart.reduce((sum, item) => sum + item.price, 0)
+              )}
+            </span>
+          </div>
+
+          <button
+            onClick={() => alert("Checkout will be available in the next step.")}
+            className="mt-8 w-full rounded-lg bg-yellow-500 py-4 font-bold text-purple-950"
+          >
+            Proceed to Checkout
+          </button>
+        </>
+      )}
+    </div>
+  </div>
+)}  <footer className="border-t border-white/10 px-5 py-7 text-center text-sm text-gray-400">
         © 2026 CraftLink Furnishings. All rights reserved.
       </footer>
     </main>
