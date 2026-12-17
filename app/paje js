@@ -1,0 +1,471 @@
+
+"use client";
+
+import { useMemo, useState } from "react";
+
+const products = [
+  {
+    id: 1,
+    name: "Luxury Royal Sofa",
+    category: "Living Room",
+    price: 850000,
+    image: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=900",
+  },
+  {
+    id: 2,
+    name: "Modern Dining Set",
+    category: "Dining",
+    price: 650000,
+    image: "https://images.unsplash.com/photo-1617806118233-18e1de247200?w=900",
+  },
+  {
+    id: 3,
+    name: "Luxury Bedroom Bed",
+    category: "Bedroom",
+    price: 950000,
+    image: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=900",
+  },
+  {
+    id: 4,
+    name: "Modern Office Chair",
+    category: "Office",
+    price: 180000,
+    image: "https://images.unsplash.com/photo-1505843490701-5be5d6a7f0d4?w=900",
+  },
+];
+
+const categories = [
+  "All",
+  "Living Room",
+  "Dining",
+  "Bedroom",
+  "Office",
+];
+
+export default function HomePage() {
+  const [cart, setCart] = useState([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [activeCategory, setActiveCategory] = useState("All");
+  const [search, setSearch] = useState("");
+
+  const formatPrice = (price) =>
+    "₦" + price.toLocaleString("en-NG");
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((product) => {
+      const matchesCategory =
+        activeCategory === "All" ||
+        product.category === activeCategory;
+
+      const matchesSearch =
+        product.name.toLowerCase().includes(search.toLowerCase());
+
+      return matchesCategory && matchesSearch;
+    });
+  }, [activeCategory, search]);
+
+  function addToCart(product) {
+    setCart((current) => [...current, product]);
+    setCartOpen(true);
+  }
+
+  function removeFromCart(index) {
+    setCart((current) =>
+      current.filter((_, i) => i !== index)
+    );
+  }
+
+  const total = cart.reduce(
+    (sum, item) => sum + item.price,
+    0
+  );
+
+  return (
+    <main className="min-h-screen bg-[#f8f5ef] text-[#21152d]">
+
+      {/* NAVIGATION */}
+      <header className="sticky top-0 z-40 border-b border-[#d4af37]/30 bg-[#160d27] text-white shadow-lg">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-5">
+
+          <a href="/" className="text-lg font-black tracking-wide text-[#d4af37] md:text-2xl">
+            CRAFTLINK
+            <span className="block text-[10px] font-medium tracking-[4px] text-white">
+              FURNISHINGS
+            </span>
+          </a>
+
+          <nav className="hidden items-center gap-8 text-sm font-medium md:flex">
+            <a href="/" className="hover:text-[#d4af37]">Home</a>
+            <a href="#products" className="hover:text-[#d4af37]">Shop</a>
+            <a href="#categories" className="hover:text-[#d4af37]">Categories</a>
+            <a href="#about" className="hover:text-[#d4af37]">About</a>
+            <a href="#contact" className="hover:text-[#d4af37]">Contact</a>
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <a
+              href="/auth"
+              className="rounded-lg border border-[#d4af37] px-3 py-2 text-xs font-semibold hover:bg-[#d4af37] hover:text-[#160d27] md:px-4 md:text-sm"
+            >
+              My Account
+            </a>
+
+            <button
+              onClick={() => setCartOpen(true)}
+              className="rounded-lg bg-[#d4af37] px-3 py-2 text-xs font-bold text-[#160d27] hover:bg-[#f0ce65] md:px-4 md:text-sm"
+            >
+              Cart ({cart.length})
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* HERO */}
+      <section
+        className="relative flex min-h-[540px] items-center bg-cover bg-center md:min-h-[650px]"
+        style={{
+          backgroundImage:
+            "linear-gradient(90deg, rgba(22,13,39,0.96), rgba(22,13,39,0.65), rgba(22,13,39,0.25)), url('https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1800')",
+        }}
+      >
+        <div className="mx-auto w-full max-w-7xl px-6 py-20">
+          <div className="max-w-2xl">
+
+            <p className="mb-6 text-xs font-bold uppercase tracking-[5px] text-[#d4af37] md:text-sm">
+              Luxury Furniture Marketplace
+            </p>
+
+            <h1 className="text-4xl font-black leading-tight text-white md:text-7xl">
+              Make Your Home
+              <span className="block text-[#d4af37]">
+                Beautiful & Comfortable.
+              </span>
+            </h1>
+
+            <p className="mx-auto mt-7 max-w-lg text-base leading-8 text-gray-200 md:text-lg">
+              Discover exceptional furniture designed
+              to bring elegance, comfort and timeless
+              beauty into your living spaces.
+            </p>
+
+            <div className="mt-10 flex flex-wrap gap-4">
+              <a
+                href="#products"
+                className="rounded-lg bg-[#d4af37] px-8 py-4 font-bold text-[#160d27] transition hover:bg-white"
+              >
+                Explore Collection →
+              </a>
+
+              <a
+                href="/auth"
+                className="rounded-lg border border-white px-8 py-4 font-bold text-white transition hover:bg-white hover:text-[#160d27]"
+              >
+                Become a Seller
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* BENEFITS */}
+      <section className="border-b border-[#e7dfd1] bg-white">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-10 text-center sm:grid-cols-3">
+
+          <div>
+            <p className="text-lg font-bold text-[#b28b20]">✦ Premium Quality</p>
+            <p className="mt-2 text-sm text-gray-500">
+              Furniture selected for quality and style.
+            </p>
+          </div>
+
+          <div>
+            <p className="text-lg font-bold text-[#b28b20]">✦ Trusted Sellers</p>
+            <p className="mt-2 text-sm text-gray-500">
+              Shop from furniture sellers on our marketplace.
+            </p>
+          </div>
+
+          <div>
+            <p className="text-lg font-bold text-[#b28b20]">✦ Timeless Designs</p>
+            <p className="mt-2 text-sm text-gray-500">
+              Discover furniture for every beautiful home.
+            </p>
+          </div>
+
+        </div>
+      </section>
+
+      {/* CATEGORIES */}
+      <section id="categories" className="mx-auto max-w-7xl px-5 py-20">
+
+        <div className="mb-10 text-center">
+          <p className="text-sm font-bold uppercase tracking-[4px] text-[#b28b20]">
+            Browse Collections
+          </p>
+          <h2 className="mt-3 text-3xl font-black md:text-4xl">
+            Shop By Category
+          </h2>
+        </div>
+
+        <div className="flex flex-wrap justify-center gap-3">
+          {categories.map((category) => (
+            <button
+              key={category}
+              onClick={() => {
+                setActiveCategory(category);
+                document.getElementById("products")?.scrollIntoView({
+                  behavior: "smooth",
+                });
+              }}
+              className={`rounded-full border px-6 py-3 text-sm font-bold transition ${
+                activeCategory === category
+                  ? "border-[#160d27] bg-[#160d27] text-[#d4af37]"
+                  : "border-[#d4af37]/50 bg-white text-[#21152d] hover:bg-[#f1e6c9]"
+              }`}
+            >
+              {category}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* PRODUCTS */}
+      <section id="products" className="bg-white px-5 py-20">
+
+        <div className="mx-auto max-w-7xl">
+
+          <div className="mb-10 flex flex-col justify-between gap-5 md:flex-row md:items-end">
+            <div>
+              <p className="font-bold uppercase tracking-[4px] text-[#b28b20]">
+                Our Collection
+              </p>
+              <h2 className="mt-3 text-3xl font-black md:text-4xl">
+                Featured Furniture
+              </h2>
+              <p className="mt-3 text-gray-500">
+                Discover beautiful pieces for every space.
+              </p>
+            </div>
+
+            <input
+              type="search"
+              placeholder="Search furniture..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full rounded-lg border border-gray-300 bg-[#f8f5ef] px-5 py-4 outline-none focus:border-[#d4af37] md:max-w-xs"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+
+            {filteredProducts.map((product) => (
+              <article
+                key={product.id}
+                className="group overflow-hidden rounded-2xl border border-[#eee6d8] bg-[#f8f5ef] transition duration-300 hover:-translate-y-2 hover:shadow-xl"
+              >
+
+                <div className="relative overflow-hidden">
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    loading="lazy"
+                    className="h-64 w-full object-cover transition duration-500 group-hover:scale-110"
+                  />
+
+                  <span className="absolute left-4 top-4 rounded-full bg-[#160d27] px-4 py-2 text-xs font-bold text-[#d4af37]">
+                    Premium
+                  </span>
+                </div>
+
+                <div className="p-5">
+                  <p className="text-xs font-bold uppercase tracking-widest text-[#b28b20]">
+                    {product.category}
+                  </p>
+
+                  <h3 className="mt-2 text-lg font-bold">
+                    {product.name}
+                  </h3>
+
+                  <p className="mt-4 text-xl font-black text-[#160d27]">
+                    {formatPrice(product.price)}
+                  </p>
+
+                  <button
+                    onClick={() => addToCart(product)}
+                    className="mt-5 w-full rounded-lg bg-[#160d27] py-4 font-bold text-[#d4af37] transition hover:bg-[#d4af37] hover:text-[#160d27]"
+                  >
+                    Add to Cart +
+                  </button>
+                </div>
+              </article>
+            ))}
+
+          </div>
+
+          {filteredProducts.length === 0 && (
+            <p className="py-12 text-center text-gray-500">
+              No furniture found. Try another search.
+            </p>
+          )}
+
+        </div>
+      </section>
+
+      {/* SELLER SECTION */}
+      <section
+        id="about"
+        className="relative overflow-hidden bg-[#160d27] px-6 py-24 text-center text-white"
+      >
+        <div className="mx-auto max-w-3xl">
+
+          <p className="font-bold uppercase tracking-[4px] text-[#d4af37]">
+            Grow With CraftLink
+          </p>
+
+          <h2 className="mt-5 text-3xl font-black md:text-5xl">
+            Are You a Furniture Seller?
+          </h2>
+
+          <p className="mx-auto mt-6 max-w-xl leading-8 text-gray-300">
+            Showcase your furniture, connect with customers
+            and grow your business through the CraftLink
+            Furnishings marketplace.
+          </p>
+
+          <a
+            href="/auth"
+            className="mt-9 inline-block rounded-lg bg-[#d4af37] px-9 py-4 font-bold text-[#160d27] transition hover:bg-white"
+          >
+            Join Our Marketplace →
+          </a>
+
+        </div>
+      </section>
+
+      {/* FOOTER */}
+      <footer id="contact" className="bg-[#10091c] px-6 py-14 text-white">
+
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 md:grid-cols-3">
+
+          <div>
+            <h2 className="text-2xl font-black text-[#d4af37]">
+              CRAFTLINK
+            </h2>
+            <p className="mt-1 text-xs tracking-[4px]">
+              FURNISHINGS
+            </p>
+            <p className="mt-5 max-w-xs text-sm leading-7 text-gray-400">
+              Bringing elegance, comfort and quality
+              furniture closer to your home.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="font-bold text-[#d4af37]">Quick Links</h3>
+            <div className="mt-5 flex flex-col gap-3 text-sm text-gray-400">
+              <a href="/" className="hover:text-white">Home</a>
+              <a href="#products" className="hover:text-white">Shop Furniture</a>
+              <a href="#categories" className="hover:text-white">Categories</a>
+              <a href="/auth" className="hover:text-white">My Account</a>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-bold text-[#d4af37]">Join CraftLink</h3>
+            <p className="mt-5 text-sm leading-7 text-gray-400">
+              Ready to discover beautiful furniture
+              or showcase your products?
+            </p>
+            <a
+              href="/auth"
+              className="mt-5 inline-block rounded-lg border border-[#d4af37] px-6 py-3 text-sm font-bold text-[#d4af37] hover:bg-[#d4af37] hover:text-[#160d27]"
+            >
+              Get Started
+            </a>
+          </div>
+
+        </div>
+
+        <div className="mx-auto mt-12 max-w-7xl border-t border-white/10 pt-7 text-center text-xs text-gray-500">
+          © 2026 CraftLink Furnishings. All rights reserved.
+        </div>
+
+      </footer>
+
+      {/* SHOPPING CART */}
+      {cartOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/70"
+          onClick={() => setCartOpen(false)}
+        >
+          <div
+            className="h-full w-full max-w-md overflow-y-auto bg-[#f8f5ef] p-6 text-[#21152d] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+
+            <div className="flex items-center justify-between border-b border-[#d4af37]/40 pb-5">
+              <h2 className="text-2xl font-black">
+                Your Cart
+              </h2>
+
+              <button
+                onClick={() => setCartOpen(false)}
+                className="text-3xl text-gray-500"
+                aria-label="Close cart"
+              >
+                ×
+              </button>
+            </div>
+
+            {cart.length === 0 ? (
+              <p className="mt-10 text-gray-500">
+                Your shopping cart is empty.
+              </p>
+            ) : (
+              <>
+                {cart.map((item, index) => (
+                  <div
+                    key={`${item.id}-${index}`}
+                    className="mt-6 flex justify-between gap-3 border-b border-gray-200 pb-5"
+                  >
+                    <div>
+                      <h3 className="font-bold">{item.name}</h3>
+                      <p className="mt-2 font-bold text-[#b28b20]">
+                        {formatPrice(item.price)}
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={() => removeFromCart(index)}
+                      className="text-sm font-bold text-red-600"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+
+                <div className="mt-8 flex justify-between text-xl font-black">
+                  <span>Total</span>
+                  <span className="text-[#b28b20]">
+                    {formatPrice(total)}
+                  </span>
+                </div>
+
+                <button
+                  onClick={() =>
+                    alert("Checkout will be available in the next development step.")
+                  }
+                  className="mt-8 w-full rounded-lg bg-[#160d27] py-4 font-bold text-[#d4af37] hover:bg-[#d4af37] hover:text-[#160d27]"
+                >
+                  Proceed to Checkout
+                </button>
+              </>
+            )}
+
+          </div>
+        </div>
+      )}
+
+    </main>
+  );
+}
