@@ -1,0 +1,274 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
+import { supabase } from "../../lib/supabase";
+
+export default function AdminPage() {
+  const [user, setUser] = useState(null);
+  const [sellers, setSellers] = useState([]);
+  const [stats, setStats] = useState({
+    products: 0,
+    sellers: 0,
+    customers: 0,
+    orders: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [actionId, setActionId] = useState(null);
+  const [message, setMessage] = useState("");
+
+  async function loadSellers() {
+    const { data, error } = await supabase
+      .from("seller_profiles")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      setMessage("Could not load seller applications: " + error.message);
+      return;
+    }
+
+    setSellers(data || []);
+  }
+
+  async function loadStats() {
+    const [products, sellers, customers, orders] =
+      await Promise.all([
+        supabase.from("products").select("id", { count: "exact", head: true }),
+        supabase.from("seller_profiles").select("id", { count: "exact", head: true }),
+        supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer"),
+        supabase.from("orders").select("id", { count: "exact", head: true }),
+      ]);
+
+    setStats({
+      products: products.count ?? 0,
+      sellers: sellers.count ?? 0,
+      customers: customers.count ?? 0,
+      orders: orders.count ?? 0,
+    });
+  }
+
+  async function handleApproval(sellerId, status) {
+    const confirmed = window.confirm(
+      `Are you sure you want to ${status} this seller?`
+    );
+
+    if (!confirmed) return;
+
+    setActionId(sellerId);
+    setMessage("");
+
+    const { error } = await supabase
+      .from("seller_profiles")
+      .update({
+        approval_status: status,
+        approved_at: status === "approved" ? new Date().toISOString() : null,
+      })
+      .eq("id", sellerId);
+
+    if (error) {
+      setMessage("Update failed: " + error.message);
+    } else {
+      setMessage(`Seller successfully ${status}.`);
+      await loadSellers();
+      await loadStats();
+    }
+
+    setActionId(null);
+  }
+
+  useEffect(() => {
+    async function initialize() {
+      const { data: { user: currentUser }, error } =
+        await supabase.auth.getUser();
+
+      if (error || !currentUser) {
+        setMessage("Please log in to continue.");
+        setLoading(false);
+        return;
+      }
+
+      const { data: profile, error: profileError } =
+        await supabase
+          .from("profiles")
+          .select("role, full_name, email")
+          .eq("id", currentUser.id)
+          .single();
+
+      if (profileError || profile?.role !== "admin") {
+        setMessage("Access denied. Administrators only.");
+        setLoading(false);
+        return;
+      }
+
+      setUser(profile);
+      await Promise.all([loadSellers(), loadStats()]);
+      setLoading(false);
+    }
+
+    initialize();
+  }, []);
+
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-[#160d27] text-white flex items-center justify-center">
+        Loading CraftLink Admin...
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="min-h-screen bg-[#160d27] text-white flex items-center justify-center p-6">
+        {message || "Access denied."}
+      </main>
+    );
+  }
+
+  const cards = [
+    { title: "Total Products", value: stats.products, icon: "🛋️" },
+    { title: "Seller Accounts", value: stats.sellers, icon: "🏪" },
+    { title: "Customers", value: stats.customers, icon: "👥" },
+    { title: "Orders", value: stats.orders, icon: "📦" },
+  ];
+
+  const pending = sellers.filter(s => s.approval_status === "pending");
+  const approved = sellers.filter(s => s.approval_status === "approved");
+  const rejected = sellers.filter(s => s.approval_status === "rejected");
+
+  return (
+    <main className="min-h-screen bg-[#160d27] text-white p-5 md:p-8">
+      <header className="flex flex-wrap justify-between items-center gap-4 mb-10">
+        <div>
+          <p className="text-yellow-400 text-sm tracking-widest">
+            CRAFTLINK FURNISHINGS
+          </p>
+          <h1 className="text-3xl font-bold mt-2">Admin Dashboard</h1>
+          <p className="text-gray-400 mt-2">
+            Welcome, {user.full_name || "Administrator"}
+          </p>
+        </div>
+
+        <button
+          onClick={async () => {
+            await supabase.auth.signOut();
+            window.location.href = "/auth";
+          }}
+          className="border border-yellow-500 text-yellow-400 px-5 py-2 rounded-lg"
+        >
+          Logout
+        </button>
+      </header>
+
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {cards.map(card => (
+          <div
+            key={card.title}
+            className="bg-[#261a39] border border-white/10 rounded-2xl p-6"
+          >
+            <p className="text-3xl">{card.icon}</p>
+            <p className="text-gray-400 mt-4">{card.title}</p>
+            <h2 className="text-3xl font-bold text-yellow-400 mt-2">
+              {card.value}
+            </h2>
+          </div>
+        ))}
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-2xl font-bold text-yellow-400 mb-5">
+          Seller Management
+        </h2>
+
+        {message && (
+          <p className="bg-[#261a39] p-4 rounded-xl mb-5 text-yellow-300">
+            {message}
+          </p>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-7">
+          <div className="bg-[#261a39] p-5 rounded-xl">
+            <p className="text-gray-400">Pending</p>
+            <h3 className="text-3xl font-bold text-yellow-400">
+              {pending.length}
+            </h3>
+          </div>
+          <div className="bg-[#261a39] p-5 rounded-xl">
+            <p className="text-gray-400">Approved</p>
+            <h3 className="text-3xl font-bold text-green-400">
+              {approved.length}
+            </h3>
+          </div>
+          <div className="bg-[#261a39] p-5 rounded-xl">
+            <p className="text-gray-400">Rejected</p>
+            <h3 className="text-3xl font-bold text-red-400">
+              {rejected.length}
+            </h3>
+          </div>
+        </div>
+
+        {sellers.length === 0 ? (
+          <div className="bg-[#261a39] p-8 rounded-2xl text-center">
+            <p className="text-4xl mb-3">🏪</p>
+            <h3 className="text-xl font-semibold">
+              No seller applications yet
+            </h3>
+            <p className="text-gray-400 mt-2">
+              New seller applications will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {sellers.map(seller => (
+              <div
+                key={seller.id}
+                className="bg-[#261a39] border border-white/10 rounded-2xl p-5"
+              >
+                <div className="flex flex-wrap justify-between gap-3">
+                  <div>
+                    <h3 className="text-xl font-bold">
+                      {seller.business_name || "Unnamed Business"}
+                    </h3>
+                    <p className="text-gray-400 mt-2">
+                      Phone: {seller.business_phone || seller.phone || "Not provided"}
+                    </p>
+                    <p className="text-gray-400">
+                      Address: {seller.business_address || "Not provided"}
+                    </p>
+                    <p className="text-gray-400">
+                      Description: {seller.business_description || seller.description || "Not provided"}
+                    </p>
+                  </div>
+
+                  <span className="text-yellow-400 capitalize">
+                    {seller.approval_status}
+                  </span>
+                </div>
+
+                {seller.approval_status === "pending" && (
+                  <div className="flex gap-3 mt-5">
+                    <button
+                      disabled={actionId === seller.id}
+                      onClick={() => handleApproval(seller.id, "approved")}
+                      className="bg-green-600 px-5 py-2 rounded-lg disabled:opacity-50"
+                    >
+                      {actionId === seller.id ? "Please wait..." : "Approve"}
+                    </button>
+
+                    <button
+                      disabled={actionId === seller.id}
+                      onClick={() => handleApproval(seller.id, "rejected")}
+                      className="bg-red-600 px-5 py-2 rounded-lg disabled:opacity-50"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
